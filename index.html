@@ -148,6 +148,46 @@
   .badge { display: inline-block; font: 8px var(--px); padding: 5px 6px; border: 3px solid var(--ink); background: var(--paper); margin-top: 6px; }
   .badge.hot { background: var(--gold); } .badge.live { background: var(--grass); color: #fff; } .badge.sig { background: var(--bad); color: #fff; }
 
+  /* ---------- the arcade: one cabinet per coin, live 5m chart on its screen ---------- */
+  .arcade { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 18px 14px; }
+  .cab { --body: #6b3fa0; position: relative; padding: 0 10px 10px; background: var(--body);
+         border: 4px solid var(--ink); box-shadow: inset 6px 0 rgba(255,255,255,.18), inset -6px 0 rgba(0,0,0,.25); }
+  .cab .marquee { margin: 0 -10px 10px; padding: 8px 6px 7px; text-align: center; background: #120d24; border-bottom: 4px solid var(--ink);
+                  font: 13px var(--px); color: #fff; letter-spacing: 1px; position: relative;
+                  text-shadow: 0 0 6px var(--glow, #b98cff), 0 0 12px var(--glow, #b98cff); }
+  .cab .marquee::before, .cab .marquee::after { content: ""; position: absolute; top: 50%; width: 6px; height: 6px; margin-top: -3px;
+                  background: var(--gold); box-shadow: 0 0 6px var(--gold); }
+  .cab .marquee::before { left: 8px; } .cab .marquee::after { right: 8px; }
+  .cab .bezel { background: #111; padding: 7px; border: 3px solid var(--ink); border-radius: 4px; }
+  .cab .screen { position: relative; background: #070a1a; border-radius: 10px / 14px; overflow: hidden; padding: 6px 7px 5px;
+                 box-shadow: inset 0 0 18px rgba(0,0,0,.9), 0 0 0 2px #000; color: #7dff8e; font: 18px/1 var(--vt); }
+  .cab .screen::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+                 background: repeating-linear-gradient(rgba(0,0,0,0) 0 2px, rgba(0,0,0,.28) 2px 3px);
+                 animation: crt 4s steps(2) infinite; }
+  @keyframes crt { 50% { opacity: .82; } }
+  .cab .row { display: flex; justify-content: space-between; gap: 6px; white-space: nowrap; }
+  .cab .row .pr { color: #fff; text-shadow: 0 0 4px rgba(255,255,255,.6); }
+  .cab .row.sub { font-size: 16px; color: #8fa0d8; margin-top: 2px; }
+  .cab canvas { display: block; width: 100%; aspect-ratio: 144 / 80; margin: 5px 0 4px; image-rendering: pixelated; }
+  .cab .msg { font: 8px/1.3 var(--px); text-align: center; color: #ffc531; min-height: 11px; }
+  .cab.live .bezel { box-shadow: 0 0 0 3px #3fdc5a, 0 0 16px #3fdc5a; } .cab.live .msg { color: #3fdc5a; }
+  .cab.sig .bezel { box-shadow: 0 0 0 3px #ffc531, 0 0 16px #ffc531; }
+  .cab.live .msg, .cab.sig .msg { animation: blink 1s steps(2) infinite; }
+  .cab .ctl { display: flex; align-items: flex-end; justify-content: center; gap: 16px; margin: 9px -10px 0; padding: 7px 0 4px;
+              background: rgba(0,0,0,.28); border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink); }
+  .cab .stick { width: 22px; height: 22px; position: relative; }
+  .cab .stick::before { content: ""; position: absolute; left: 9px; bottom: 6px; width: 4px; height: 15px; background: #222;
+                        transform-origin: 50% 100%; transition: transform .3s; }
+  .cab .stick::after { content: ""; position: absolute; left: 4px; bottom: 16px; width: 14px; height: 12px; border-radius: 50%;
+                       background: #d13b3b; border: 2px solid var(--ink); transition: transform .3s; }
+  .cab .stick i { position: absolute; left: 1px; bottom: 0; width: 20px; height: 8px; background: #111; border-radius: 50%; }
+  .cab .stick.up::before { transform: rotate(18deg); } .cab .stick.up::after { transform: translate(5px, 1px); }
+  .cab .stick.down::before { transform: rotate(-18deg); } .cab .stick.down::after { transform: translate(-5px, 1px); }
+  .cab .btn { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); background: var(--b, #ffc531); box-shadow: inset -2px -2px rgba(0,0,0,.3); }
+  .cab .door { margin: 8px auto 0; width: 54px; padding: 3px 0; text-align: center; background: #1b1b2f; border: 2px solid #000;
+               font: 7px var(--px); color: #ff8a3d; text-shadow: 0 0 4px #ff8a3d; }
+  @media (prefers-reduced-motion: reduce) { .cab .screen::after, .cab .msg { animation: none !important; } }
+
   /* deposit */
   .insert { font: 14px var(--px); text-align: center; color: var(--bad); margin: 4px 0 12px; }
   .addr { font: 18px var(--vt); word-break: break-all; background: var(--navy); color: var(--gold); padding: 10px; border: 4px solid var(--ink); margin-bottom: 10px; }
@@ -234,10 +274,10 @@
   </section>
 
   <section class="panel">
-    <h2>LEVEL SELECT <small>coins the bot is watching</small></h2>
+    <h2>THE ARCADE <small>live 5-minute charts of every coin the bot is watching</small></h2>
     <div class="body">
-      <div class="muted" style="margin:-4px 0 12px">The bot goes long when a coin is in a 1-hour uptrend and momentum turns up, and short in a 1-hour downtrend when momentum turns down or price breaks below its last hour's low. Both need above-average volume. The dashed line is that breakdown level.</div>
-      <div class="worlds" id="worlds"></div>
+      <div class="muted" style="margin:-4px 0 14px">Each machine shows the last 3 hours, straight from Hyperliquid. The bot goes long when a coin is in a 1-hour uptrend and momentum turns up, and short in a 1-hour downtrend when momentum turns down or price breaks below its last hour's low (the dashed yellow line). A machine lights up green when the bot is playing it and gold when it sees a signal; in a trade, the white line is the entry, red the stop and green the target.</div>
+      <div class="arcade" id="arcade"></div>
     </div>
   </section>
 
@@ -370,18 +410,8 @@ function render() {
     cards.push(`<div class="player waiting"><div><div class="p">P${i + 1}</div><div class="blink" style="font:12px var(--px);margin-top:12px">${b.status === "paused" ? "ON A BREAK" : "SCANNING FOR A SETUP…"}</div></div></div>`);
   $("players").innerHTML = cards.join("");
 
-  // level select
-  $("worlds").innerHTML = (d.coins || []).map(c => {
-    const kind = c.label === "in a trade" ? "live" : c.label.endsWith("signal") ? "sig" : (c.label.startsWith("broke") || c.label.startsWith("close")) ? "hot" : "";
-    const tag = {"in a trade": "IN A TRADE", "short signal": "SHORT SIGNAL!", "broke down, needs volume": "BROKE DOWN · NEEDS VOLUME",
-                 "close to breakdown": "NEAR BREAKDOWN", "downtrend, waiting": "DOWNTREND · WAIT", "long signal": "LONG SIGNAL!",
-                 "uptrend, waiting": "UPTREND · WAIT", "no trend": "NO TREND · SITTING OUT"}[c.label] || c.label;
-    return `<div class="world ${kind === "live" ? "live" : kind ? "hot" : ""}"><div class="top">${COIN_SVG(c.coin[0], 24)}<span class="tk">${esc(c.coin)}</span><span class="pr">${px(LIVE.mids[c.coin.toUpperCase()] ?? c.price)}</span></div>
-      <div class="ch"><span class="${cls(c.chg_1h)}">${pct(c.chg_1h, 2)}</span> <span class="muted">1h · ${c.trend_down ? "downtrend" : c.trend_up ? "uptrend" : "no trend"}</span></div>
-      ${spark(c.spark, c.breakdown_level)}
-      <div class="muted" style="font-size:18px">Break line ${px(c.breakdown_level)} · ${c.dist_pct >= 0 ? c.dist_pct.toFixed(2) + "% above" : "below it"}</div>
-      <span class="badge ${kind}">${tag}</span></div>`;
-  }).join("") || `<div class="empty">No coin data right now.</div>`;
+  // the arcade
+  renderArcade(d, b);
 
   // score log
   const rt = b.recent_trades || [];
@@ -537,11 +567,108 @@ $("range").addEventListener("click", e => {
 $("copy").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText($("addr").textContent); $("copy").textContent = "COPIED!"; setTimeout(() => $("copy").textContent = "COPY ADDRESS", 1500); } catch (e) {}
 });
+
+// ---------------- the arcade: a cabinet per coin with a live 5-minute chart ----------------
+const ARC = {key: "", candles: {}, started: false, open: {}};
+const CAB_COLORS = ["#6b3fa0", "#c0392b", "#1f5fbf", "#1e8a6e", "#d9731a", "#b0306e"];
+const CAB_GLOW = ["#c9a3ff", "#ff9a8a", "#8fc4ff", "#7dffcf", "#ffc27d", "#ff8ac6"];
+const TAGS = {"in a trade": "IN PLAY!", "short signal": "SHORT SIGNAL!", "long signal": "LONG SIGNAL!",
+              "broke down, needs volume": "BROKE DOWN - NEEDS VOLUME", "close to breakdown": "NEAR BREAKDOWN",
+              "downtrend, waiting": "HUNTING SHORTS", "uptrend, waiting": "HUNTING LONGS", "no trend": "NO TREND - SITTING OUT"};
+const hlName = coin => LIVE.names[coin.toUpperCase()] || coin;
+
+function renderArcade(d, b) {
+  const coins = d.coins || [], box = $("arcade");
+  if (!coins.length) { box.innerHTML = `<div class="empty">No coin data right now.</div>`; ARC.key = ""; return; }
+  ARC.open = Object.fromEntries((b.open_trades || []).map(t => [t.coin.toUpperCase(), t]));
+  const key = coins.map(c => c.coin).join(",");
+  if (key !== ARC.key) {
+    box.innerHTML = coins.map((c, i) => `<div class="cab" id="cab-${esc(c.coin)}" style="--body:${CAB_COLORS[i % 6]};--glow:${CAB_GLOW[i % 6]}">
+      <div class="marquee">${esc(c.coin)}</div>
+      <div class="bezel"><div class="screen">
+        <div class="row"><span>1UP</span><span class="pr"></span></div>
+        <div class="row sub"><span class="tr"></span><span class="ch"></span></div>
+        <canvas width="144" height="80" aria-label="${esc(c.coin)} 5-minute chart"></canvas>
+        <div class="msg"></div>
+      </div></div>
+      <div class="ctl"><div class="stick"><i></i></div><div class="btn" style="--b:#d13b3b"></div><div class="btn" style="--b:#3fdc5a"></div><div class="btn" style="--b:#ffc531"></div></div>
+      <div class="door">25¢</div></div>`).join("");
+    ARC.key = key;
+  }
+  for (const c of coins) {
+    const el = $("cab-" + c.coin); if (!el) continue;
+    const kind = c.label === "in a trade" ? "live" : c.label.endsWith("signal") ? "sig" : "";
+    el.classList.toggle("live", kind === "live"); el.classList.toggle("sig", kind === "sig");
+    const t = ARC.open[c.coin.toUpperCase()];
+    el.querySelector(".msg").textContent = t ? `IN PLAY: ${t.side.toUpperCase()} ${sgn(t.pnl)}` : (TAGS[c.label] || c.label.toUpperCase());
+    el.querySelector(".tr").textContent = c.trend_down ? "1H TREND v" : c.trend_up ? "1H TREND ^" : "1H FLAT";
+    drawCab(c);
+  }
+}
+
+function cabSeries(c) {
+  let k = (ARC.candles[c.coin] || []).map(x => ({...x}));
+  if (!k.length && c.spark) k = c.spark.map((v, i, a) => ({t: 0, o: i ? a[i - 1] : v, h: Math.max(v, i ? a[i - 1] : v), l: Math.min(v, i ? a[i - 1] : v), c: v}));
+  const mid = LIVE.mids[c.coin.toUpperCase()];
+  if (k.length && mid) {
+    const last = k[k.length - 1];
+    if (last.t && Date.now() >= last.t + 300000) k.push({t: last.t + 300000, o: last.c, h: Math.max(last.c, mid), l: Math.min(last.c, mid), c: mid});
+    else { last.c = mid; last.h = Math.max(last.h, mid); last.l = Math.min(last.l, mid); }
+  }
+  return k.slice(-36);
+}
+
+function drawCab(c) {
+  const el = $("cab-" + c.coin); if (!el) return;
+  const cv = el.querySelector("canvas"), g = cv.getContext("2d"), W = 144, H = 80, k = cabSeries(c);
+  g.fillStyle = "#070a1a"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#14204d"; for (let y = 8; y < H; y += 16) for (let x = 1; x < W; x += 4) g.fillRect(x, y, 1, 1);
+  if (k.length < 2) { g.fillStyle = "#ffc531"; g.font = "8px 'Press Start 2P'"; g.fillText("LOADING", 44, 44); return; }
+  const t = ARC.open[c.coin.toUpperCase()];
+  let lo = Math.min(...k.map(x => x.l)), hi = Math.max(...k.map(x => x.h));
+  const extra = [];
+  if (t) for (const v of [t.entry, t.stop, t.target]) if (v) extra.push(v);
+  const span0 = hi - lo || hi * 0.001;
+  if (c.breakdown_level && c.breakdown_level > lo - span0 && c.breakdown_level < hi + span0) extra.push(c.breakdown_level);
+  for (const v of extra) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  const pad = (hi - lo) * 0.06 || hi * 0.001; lo -= pad; hi += pad;
+  const y = v => Math.round(H - 1 - ((v - lo) / (hi - lo)) * (H - 2));
+  const off = W - k.length * 4;
+  k.forEach((x, i) => {
+    const up = x.c >= x.o, X = off + i * 4;
+    g.fillStyle = up ? "#3fdc5a" : "#ff4d6d";
+    g.fillRect(X + 1, y(x.h), 1, Math.max(1, y(x.l) - y(x.h) + 1));
+    const top = y(Math.max(x.o, x.c)), bot = y(Math.min(x.o, x.c));
+    g.fillRect(X, top, 3, Math.max(1, bot - top + 1));
+  });
+  const hline = (v, col, dash) => { if (!v) return; const Y = y(v); g.fillStyle = col; for (let x = 0; x < W; x += dash ? 4 : 1) g.fillRect(x, Y, dash ? 2 : 1, 1); };
+  if (c.breakdown_level && extra.includes(c.breakdown_level)) hline(c.breakdown_level, "#ffc531", true);
+  if (t) { hline(t.entry, "#ffffff", true); hline(t.stop, "#ff4d6d", false); hline(t.target, "#3fdc5a", false); }
+  // blinking price cursor on the last candle
+  const last = k[k.length - 1];
+  if (Math.floor(Date.now() / 1000) % 2 === 0 || REDUCED) { g.fillStyle = "#ffffff"; g.fillRect(W - 1, y(last.c) - 1, 1, 3); }
+  const first = k[0].o, chg = (last.c / first - 1) * 100;
+  el.querySelector(".pr").textContent = px(last.c);
+  const ch = el.querySelector(".ch"); ch.textContent = pct(chg, 2) + " 3H"; ch.style.color = chg >= 0 ? "#3fdc5a" : "#ff4d6d";
+  const st = el.querySelector(".stick"); st.classList.toggle("up", last.c > last.o); st.classList.toggle("down", last.c < last.o);
+}
+
+async function fetchCandles(coin) {
+  const end = Date.now(), start = end - 37 * 300000;
+  const r = await hl({type: "candleSnapshot", req: {coin: hlName(coin), interval: "5m", startTime: start, endTime: end}});
+  if (Array.isArray(r) && r.length) ARC.candles[coin] = r.map(x => ({t: x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c})).slice(-36);
+}
+async function candleLoop() {
+  if (!DATA || document.hidden) return;
+  for (const c of DATA.coins || []) { try { await fetchCandles(c.coin); } catch (e) {} drawCab(c); await wait(120); }
+}
+setInterval(() => DATA && (DATA.coins || []).forEach(drawCab), 1000);
+
 window.addEventListener("resize", () => DATA && drawChart());
 // ---------------- live layer: positions + prices straight from Hyperliquid ----------------
 // The snapshot from the bot's computer arrives about once a minute. Positions and prices
 // come directly from Hyperliquid's public API every 10s, so a closed trade disappears at once.
-const LIVE = {ok: false, at: 0, positions: null, mids: {}, perp: null};
+const LIVE = {ok: false, at: 0, positions: null, mids: {}, names: {}, perp: null};
 async function hl(body) {
   const r = await fetch("https://api.hyperliquid.xyz/info", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
   if (!r.ok) throw new Error(r.status); return r.json();
@@ -550,10 +677,11 @@ async function liveTick() {
   if (!DATA || !DATA.deposit || document.hidden) return;
   try {
     const [cs, mids] = await Promise.all([hl({type: "clearinghouseState", user: DATA.deposit.address}), hl({type: "allMids"})]);
-    LIVE.mids = {}; for (const [k, v] of Object.entries(mids)) LIVE.mids[k.toUpperCase()] = +v;
+    LIVE.mids = {}; for (const [k, v] of Object.entries(mids)) { LIVE.mids[k.toUpperCase()] = +v; LIVE.names[k.toUpperCase()] = k; }
     LIVE.positions = cs.assetPositions.map(a => a.position).filter(x => +x.szi !== 0);
     LIVE.perp = +cs.marginSummary.accountValue; LIVE.ok = true; LIVE.at = Date.now();
     render();
+    if (!ARC.started) { ARC.started = true; candleLoop(); setInterval(candleLoop, 60000); }
   } catch (e) { LIVE.ok = false; }
 }
 function withLive(b) {
