@@ -154,7 +154,7 @@
     </svg>
     <div class="title">
       <h1 id="title">WACKY TACKY CRYPTO COMPANY</h1>
-      <div class="sub" id="tagline">A ROBOT THAT SHORTS CRYPTO BREAKDOWNS 24/7</div>
+      <div class="sub" id="tagline">A ROBOT THAT TRADES CRYPTO UP AND DOWN 24/7</div>
       <div class="status" id="status">LOADING…</div>
     </div>
     <div id="coins-fly"></div>
@@ -203,7 +203,7 @@
   <section class="panel">
     <h2>LEVEL SELECT <small>coins the bot is watching</small></h2>
     <div class="body">
-      <div class="muted" style="margin:-4px 0 12px">The bot goes short when a coin is in a 1-hour downtrend and breaks below its last hour's low on above-average volume.</div>
+      <div class="muted" style="margin:-4px 0 12px">The bot goes long when a coin is in a 1-hour uptrend and momentum turns up, and short in a 1-hour downtrend when momentum turns down or price breaks below its last hour's low. Both need above-average volume. The dashed line is that breakdown level.</div>
       <div class="worlds" id="worlds"></div>
     </div>
   </section>
@@ -331,11 +331,12 @@ function render() {
 
   // level select
   $("worlds").innerHTML = (d.coins || []).map(c => {
-    const kind = c.label === "in a trade" ? "live" : c.label === "short signal" ? "sig" : (c.label.startsWith("broke") || c.label.startsWith("close")) ? "hot" : "";
-    const tag = {"in a trade": "IN A TRADE", "short signal": "SIGNAL!", "broke down, needs volume": "BROKE DOWN · NEEDS VOLUME",
-                 "close to breakdown": "NEAR BREAKDOWN", "downtrend, waiting": "DOWNTREND · WAIT", "no setup": "NO SETUP"}[c.label] || c.label;
+    const kind = c.label === "in a trade" ? "live" : c.label.endsWith("signal") ? "sig" : (c.label.startsWith("broke") || c.label.startsWith("close")) ? "hot" : "";
+    const tag = {"in a trade": "IN A TRADE", "short signal": "SHORT SIGNAL!", "broke down, needs volume": "BROKE DOWN · NEEDS VOLUME",
+                 "close to breakdown": "NEAR BREAKDOWN", "downtrend, waiting": "DOWNTREND · WAIT", "long signal": "LONG SIGNAL!",
+                 "uptrend, waiting": "UPTREND · WAIT", "no trend": "NO TREND · SITTING OUT"}[c.label] || c.label;
     return `<div class="world ${kind === "live" ? "live" : kind ? "hot" : ""}"><div class="top">${COIN_SVG(c.coin[0], 24)}<span class="tk">${esc(c.coin)}</span><span class="pr">${px(c.price)}</span></div>
-      <div class="ch"><span class="${cls(c.chg_1h)}">${pct(c.chg_1h, 2)}</span> <span class="muted">1h · ${c.trend_down ? "downtrend" : "no downtrend"}</span></div>
+      <div class="ch"><span class="${cls(c.chg_1h)}">${pct(c.chg_1h, 2)}</span> <span class="muted">1h · ${c.trend_down ? "downtrend" : c.trend_up ? "uptrend" : "no trend"}</span></div>
       ${spark(c.spark, c.breakdown_level)}
       <div class="muted" style="font-size:18px">Break line ${px(c.breakdown_level)} · ${c.dist_pct >= 0 ? c.dist_pct.toFixed(2) + "% above" : "below it"}</div>
       <span class="badge ${kind}">${tag}</span></div>`;
