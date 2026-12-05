@@ -41,13 +41,42 @@
   .status { display: inline-block; margin-top: 14px; font: 12px var(--px); padding: 8px 12px; background: var(--paper);
             border: 4px solid var(--ink); box-shadow: 4px 4px 0 rgba(0,0,0,.25); }
   .status.trading { color: var(--good); } .status.paused { color: #9a6a00; } .status.offline, .status.stopped { color: var(--bad); }
-  .bot { position: absolute; bottom: 40px; left: 46%; width: 64px; height: 64px; animation: walk 9s steps(36) infinite alternate; }
-  .bot svg { width: 64px; height: 64px; display: block; animation: bob .5s steps(2) infinite; }
-  .bot.sleep, .bot.sleep svg { animation: none; }
+  .bot { position: absolute; bottom: 40px; left: 46%; width: 64px; height: 64px; cursor: pointer; z-index: 3;
+         transition-property: left; transition-timing-function: steps(24); }
+  .bot .flip { width: 64px; height: 64px; }
+  .bot.left .flip { transform: scaleX(-1); }
+  .bot .act { width: 64px; height: 64px; transform-origin: 50% 100%; }
+  .bot svg { width: 64px; height: 64px; display: block; }
+  .bot.walking svg { animation: bob .3s steps(2) infinite; }
+  .bot .act.jump { animation: jump .7s steps(7); }
+  .bot .act.hop3 { animation: jump .55s steps(6) 3; }
+  .bot .act.spin { animation: spin360 .9s steps(8) 2; }
+  .bot .act.flipback { animation: backflip 1s steps(10); }
+  .bot .act.dance { animation: dance .4s steps(2) 6; }
+  .bot .act.shake { animation: shake .12s steps(2) 14; }
+  .bot .act.plant { transform: rotate(90deg) translate(18px, 0); transition: transform .25s steps(3); }
+  .bot .act.squish { animation: squish .5s steps(4) 2; }
+  .bot .act.tiny { animation: tiny 1.6s steps(8); }
+  .bot .act.headbang { animation: headbang .25s steps(2) 8; }
+  @keyframes bob { 50% { transform: translateY(-4px); } }
+  @keyframes jump { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-56px); } }
+  @keyframes spin360 { to { transform: rotate(360deg); } }
+  @keyframes backflip { 0% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-70px) rotate(-180deg); } 100% { transform: translateY(0) rotate(-360deg); } }
+  @keyframes dance { 0% { transform: rotate(-14deg) translateX(-4px); } 100% { transform: rotate(14deg) translateX(4px); } }
+  @keyframes shake { 0% { transform: translateX(-3px); } 100% { transform: translateX(3px); } }
+  @keyframes squish { 0%,100% { transform: scale(1,1); } 50% { transform: scale(1.35,.6); } }
+  @keyframes tiny { 0%,100% { transform: scale(1); } 40%,60% { transform: scale(.35); } }
+  @keyframes headbang { 0% { transform: rotate(0); } 100% { transform: rotate(18deg); } }
   .zzz { position: absolute; left: 52px; top: -14px; font: 12px var(--px); color: var(--ink); display: none; animation: float 2s steps(4) infinite; }
   .bot.sleep .zzz { display: block; }
-  @keyframes walk { from { left: 8%; } to { left: 82%; } }
-  @keyframes bob { 50% { transform: translateY(-4px); } }
+  .sweat { position: absolute; left: -4px; top: 10px; width: 6px; height: 8px; background: #6fc3ff; border: 2px solid var(--ink); display: none; }
+  .bot.nervous .sweat { display: block; animation: float .6s steps(2) infinite; }
+  .say { position: absolute; bottom: 74px; left: 50%; transform: translateX(-50%); background: #fff; border: 3px solid var(--ink);
+         font: 9px/1.6 var(--px); padding: 6px 8px; white-space: nowrap; display: none; box-shadow: 3px 3px 0 rgba(0,0,0,.25); }
+  .say::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 8px; height: 8px; background: #fff;
+                border-right: 3px solid var(--ink); border-bottom: 3px solid var(--ink); transform: translateX(-50%) rotate(45deg); }
+  .say.on { display: block; }
+  #armsUp { display: none; } .bot.arms #armsUp { display: inline; } .bot.arms #armsDown { display: none; }
   @keyframes float { 50% { transform: translateY(-6px); } }
   .coin-fly { position: absolute; width: 24px; height: 24px; animation: spin 1s steps(4) infinite, hover 1.6s steps(4) infinite; }
   @keyframes spin { 0%,100% { transform: scaleX(1); } 25% { transform: scaleX(.6); } 50% { transform: scaleX(.15); } 75% { transform: scaleX(.6); } }
@@ -158,8 +187,10 @@
       <div class="status" id="status">LOADING…</div>
     </div>
     <div id="coins-fly"></div>
-    <div class="bot" id="bot" title="The bot">
-      <span class="zzz">Zz</span>
+    <div class="bot" id="bot" title="Poke the bot">
+      <div class="say" id="say"></div>
+      <span class="zzz">Zz</span><span class="sweat"></span>
+      <div class="flip"><div class="act" id="act">
       <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
         <rect x="7" y="0" width="2" height="2" id="antenna" fill="#3fdc5a"/>
         <rect x="7.5" y="2" width="1" height="2" fill="#1b1b2f"/>
@@ -167,10 +198,12 @@
         <rect x="3" y="5" width="10" height="6" fill="#b9c4d6"/>
         <rect x="4" y="6" width="8" height="4" fill="#1d2147"/>
         <g id="eyes"><rect x="5" y="7" width="2" height="2" fill="#7dff8e"/><rect x="9" y="7" width="2" height="2" fill="#7dff8e"/></g>
-        <rect x="1" y="7" width="1" height="3" fill="#1b1b2f"/><rect x="14" y="7" width="1" height="3" fill="#1b1b2f"/>
+        <g id="armsDown"><rect x="1" y="7" width="1" height="4" fill="#1b1b2f"/><rect x="14" y="7" width="1" height="4" fill="#1b1b2f"/></g>
+        <g id="armsUp"><rect x="0" y="2" width="1" height="5" fill="#1b1b2f"/><rect x="1" y="6" width="1" height="2" fill="#1b1b2f"/>
+          <rect x="15" y="2" width="1" height="5" fill="#1b1b2f"/><rect x="14" y="6" width="1" height="2" fill="#1b1b2f"/></g>
         <rect x="4" y="12" width="8" height="2" fill="#1b1b2f"/>
         <rect x="4" y="14" width="3" height="2" fill="#1b1b2f"/><rect x="9" y="14" width="3" height="2" fill="#1b1b2f"/>
-      </svg>
+      </svg></div></div>
     </div>
     <div class="ground"></div>
   </div>
@@ -281,6 +314,14 @@ function render() {
   $("updated").textContent = "Updated " + ago(d.generated) + ".";
   const bot = $("bot"), sleeping = stale || b.status !== "trading";
   bot.classList.toggle("sleep", sleeping);
+  const openPnl = (b.open_trades || []).reduce((a, t) => a + (t.pnl || 0), 0);
+  MOOD.sleeping = sleeping; MOOD.status = b.status; MOOD.openPnl = openPnl;
+  MOOD.open = (b.open_trades || []).map(t => t.coin); MOOD.today = (b.stats || {}).today_pnl || 0;
+  MOOD.coins = (d.coins || []).map(c => c.coin); MOOD.hot = (d.coins || []).filter(c => /signal|break/.test(c.label)).map(c => c.coin);
+  bot.classList.toggle("nervous", !sleeping && openPnl < -2);
+  const lastWin = (b.recent_trades || [])[0];
+  if (lastWin && MOOD.lastClosed && lastWin.closed !== MOOD.lastClosed) setTimeout(() => react(lastWin), 500);
+  MOOD.lastClosed = lastWin ? lastWin.closed : null;
   $("antenna").setAttribute("fill", stale || b.status === "offline" || b.status === "stopped" ? "#d13b3b" : b.status === "paused" ? "#ffc531" : "#3fdc5a");
   $("eyes").innerHTML = sleeping ? `<rect x="5" y="8" width="2" height="1" fill="#7dff8e"/><rect x="9" y="8" width="2" height="1" fill="#7dff8e"/>`
     : `<rect x="5" y="7" width="2" height="2" fill="#7dff8e"/><rect x="9" y="7" width="2" height="2" fill="#7dff8e"/>`;
@@ -297,7 +338,6 @@ function render() {
   if (p) {
     hud.push(["POOL", usd(p.equity), `${p.members.length} player${p.members.length === 1 ? "" : "s"}`]);
     hud.push(["SINCE START", `<span class="${cls(p.bot_return)}">${pct((p.bot_return || 0) * 100, 0)}</span>`, `${usd(p.start_capital, 0)} on ${day(p.bot_started)}`]);
-    hud.push(["UNIT", "$" + p.unit_price.toFixed(3), "per unit · began at $1.00"]);
   }
   hud.push(["TODAY", `<span class="${cls(s.today_pnl)}">${sgn(s.today_pnl)}</span>`, `${s.today_trades ?? 0} trades closed`]);
   hud.push(["WINS", `${s.wins ?? 0}/${s.closed_trades ?? 0}`, s.win_rate == null ? "" : Math.round(s.win_rate * 100) + "% win rate"]);
@@ -408,6 +448,86 @@ function drawChart() {
   });
   hit.addEventListener("mouseleave", () => { tip.style.display = "none"; xh.setAttribute("opacity", "0"); dot.setAttribute("opacity", "0"); });
 }
+
+// ---------------- the wacky robot ----------------
+const MOOD = {sleeping: false, status: "trading", openPnl: 0, open: [], today: 0, coins: [], hot: [], lastClosed: null};
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let BUSY = false;
+function say(text, ms = 2600) {
+  const s = $("say"); s.textContent = text; s.classList.add("on");
+  const pos = parseFloat($("bot").style.left) || 46;  // keep long lines inside the scene near the edges
+  s.style.left = pos < 30 ? "0" : pos > 66 ? "auto" : "50%"; s.style.right = pos > 66 ? "0" : "auto";
+  s.style.transform = pos < 30 || pos > 66 ? "none" : "translateX(-50%)";
+  clearTimeout(say.t); say.t = setTimeout(() => s.classList.remove("on"), ms);
+}
+async function act(cls, ms) { const a = $("act"); a.className = "act"; void a.offsetWidth; a.className = "act " + cls; await wait(ms); a.className = "act"; }
+async function walkTo(pct, moon = false) {
+  const bot = $("bot"), cur = parseFloat(bot.style.left) || 46;
+  const goingLeft = pct < cur;
+  bot.classList.toggle("left", moon ? !goingLeft : goingLeft);
+  const ms = Math.max(400, Math.abs(pct - cur) * 70);
+  bot.style.transitionDuration = ms + "ms"; bot.classList.add("walking");
+  bot.style.left = pct + "%"; await wait(ms); bot.classList.remove("walking");
+}
+const rnd = (a, b) => a + Math.random() * (b - a);
+function quip() {
+  const c = pick(MOOD.coins.length ? MOOD.coins : ["BTC"]);
+  const lines = [
+    "BEEP BOOP. NUMBERS!", "I HAVE NO IDEA WHAT I'M DOING (I DO)", "BUY LOW... SELL... WAIT", "IS THIS A DIP? I LOVE DIPS",
+    `${c} IS LOOKING SPICY`, "WHO TOOK MY ANTENNA BATTERIES", "CANDLES ARE MY LOVE LANGUAGE", "STOP LOSS? STOP LOSING!",
+    "HODL? NEVER HEARD OF HER", "1 MORE CHART. JUST 1.", "MY THERAPIST SAYS NO 20X", "I CAN SEE THE MATRIX. IT'S RED.",
+    "LONG? SHORT? I'M MEDIUM", "*SNIFFS* SMELLS LIKE VOLATILITY", "TO THE MOON! (OR THE BASEMENT)",
+  ];
+  if (MOOD.hot.length) lines.push(`OOOH ${pick(MOOD.hot)} IS DOING A THING`, `${pick(MOOD.hot)}... I'M WATCHING YOU`);
+  if (MOOD.open.length) lines.push(`HOLDING ${MOOD.open.join(" + ")}. DON'T LOOK.`, "PLEASE GO MY WAY PLEASE GO MY WAY");
+  if (MOOD.openPnl > 1) lines.push(`WE'RE UP $${MOOD.openPnl.toFixed(2)}! ACT NATURAL`, "I AM A GENIUS (TEMPORARILY)");
+  if (MOOD.openPnl < -2) lines.push("THIS IS FINE.", "IT'S NOT A LOSS IF I DON'T LOOK", "*NERVOUS BEEPING*");
+  if (MOOD.today > 5) lines.push(`+$${MOOD.today.toFixed(0)} TODAY. PIZZA PARTY?`);
+  return pick(lines);
+}
+async function react(t) {
+  if (BUSY) return; BUSY = true; const bot = $("bot");
+  if (t.pnl > 0) { bot.classList.add("arms"); say(`${t.coin} +$${t.pnl.toFixed(2)}! CHA-CHING!`, 3500); await act("hop3", 1700); await act("spin", 1800); bot.classList.remove("arms"); }
+  else { say(`${t.coin} ${t.pnl.toFixed(2)}... OOF`, 3500); await act("plant", 1600); }
+  BUSY = false;
+}
+const MOVES = [
+  async () => { await walkTo(rnd(6, 86)); },
+  async () => { await walkTo(rnd(6, 86)); say(quip()); },
+  async () => { say("MOONWALK TIME"); await walkTo(rnd(6, 86), true); },
+  async () => { await act("jump", 700); },
+  async () => { say(pick(["WHEEE", "SPIN TO WIN", "DIZZY... SO DIZZY"])); await act("spin", 1800); },
+  async () => { say(pick(["BACKFLIP!", "WATCH THIS", "10/10 LANDING"])); await act("flipback", 1000); },
+  async () => { $("bot").classList.add("arms"); say(pick(["*ROBOT DANCE*", "BOOGIE MODE", "THE CANDLESTICK SHUFFLE"])); await act("dance", 2400); $("bot").classList.remove("arms"); },
+  async () => { await act("plant", 300); say(pick(["OOF", "WHO PUT THAT THERE", "I MEANT TO DO THAT"])); await wait(1300); $("act").className = "act"; await wait(300); },
+  async () => { $("bot").classList.add("arms"); say(pick(["HI FRIEND!", "HELLO HUMAN", "*WAVES IN BINARY*"])); await wait(1800); $("bot").classList.remove("arms"); },
+  async () => { say(pick(["SQUISH", "BOING BOING"])); await act("squish", 1000); },
+  async () => { say(pick(["HONEY I SHRUNK THE BOT", "TINY MODE"])); await act("tiny", 1600); },
+  async () => { say(pick(["\\m/ BULL MARKET METAL \\m/", "HEADBANG FOR THE CHARTS"])); await act("headbang", 2000); },
+  async () => { // chase a floating coin
+    const coins = document.querySelectorAll(".coin-fly"); if (!coins.length) return;
+    const c = pick([...coins]), x = parseFloat(c.style.left); say("MINE! MINE! MINE!"); await walkTo(Math.min(86, x)); await act("jump", 700);
+  },
+  async () => { say(quip(), 3000); await wait(2600); },
+];
+async function brain() {
+  while (true) {
+    await wait(rnd(1800, 4200));
+    if (BUSY || document.hidden) continue;
+    if (MOOD.sleeping) { if (Math.random() < .3) say(pick(["zzz... buy high... sell low... zzz", "zzz... five more candles...", "*SNORE* ...20X... *SNORE*", "on a safety break. do not poke."]), 3000); continue; }
+    if (REDUCED) { if (Math.random() < .5) say(quip(), 3000); continue; }
+    BUSY = true; try { await pick(MOVES)(); } finally { BUSY = false; }
+  }
+}
+$("bot").addEventListener("click", async () => {
+  if (BUSY) return;
+  if (MOOD.sleeping) { say(pick(["HEY! I'M ON BREAK", "5 MORE MINUTES...", "*GRUMPY BEEP*"])); if (!REDUCED) await act("shake", 1600); return; }
+  BUSY = true; say(pick(["HEHE THAT TICKLES", "BOOP!", "HEY!", "AGAIN! AGAIN!", "DO NOT PRESS THE ROBOT"]));
+  try { if (!REDUCED) await pick([() => act("flipback", 1000), () => act("spin", 1800), () => act("hop3", 1700), () => act("squish", 1000)])(); } finally { BUSY = false; }
+});
+brain();
 
 $("range").addEventListener("click", e => {
   const d = e.target.dataset.d; if (!d) return;
