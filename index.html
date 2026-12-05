@@ -186,6 +186,14 @@
   .cab .btn { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); background: var(--b, #ffc531); box-shadow: inset -2px -2px rgba(0,0,0,.3); }
   .cab .door { margin: 8px auto 0; width: 54px; padding: 3px 0; text-align: center; background: #1b1b2f; border: 2px solid #000;
                font: 7px var(--px); color: #ff8a3d; text-shadow: 0 0 4px #ff8a3d; }
+  .cab .card { margin-top: 9px; background: #fff8e7; border: 3px solid var(--ink); padding: 6px 7px 5px; }
+  .cab .card .hd { display: flex; justify-content: space-between; align-items: center; font: 8px var(--px); margin-bottom: 5px; }
+  .cab .pips { display: flex; gap: 2px; } .cab .pips i { width: 7px; height: 7px; background: #d8ccb0; border: 1px solid var(--ink); }
+  .cab .pips i.on { background: #3fdc5a; } .cab .card.full .pips i.on { background: #ffc531; }
+  .cab .ck { list-style: none; margin: 0; padding: 0; font-size: 16px; line-height: 1.05; }
+  .cab .ck li { display: flex; align-items: center; gap: 5px; color: #8a7d62; }
+  .cab .ck li::before { content: ""; flex: none; width: 6px; height: 6px; background: #d8ccb0; border: 1px solid #8a7d62; }
+  .cab .ck li.ok { color: var(--ink); } .cab .ck li.ok::before { background: #3fdc5a; border-color: var(--ink); }
   @media (prefers-reduced-motion: reduce) { .cab .screen::after, .cab .msg { animation: none !important; } }
 
   /* deposit */
@@ -276,7 +284,7 @@
   <section class="panel">
     <h2>THE ARCADE <small>live 5-minute charts of every coin the bot is watching</small></h2>
     <div class="body">
-      <div class="muted" style="margin:-4px 0 14px">Each machine shows the last 3 hours, straight from Hyperliquid. The bot goes long when a coin is in a 1-hour uptrend and momentum turns up, and short in a 1-hour downtrend when momentum turns down or price breaks below its last hour's low (the dashed yellow line). A machine lights up green when the bot is playing it and gold when it sees a signal; in a trade, the white line is the entry, red the stop and green the target.</div>
+      <div class="muted" style="margin:-4px 0 14px">Each machine shows the last 3 hours, straight from Hyperliquid. The bot goes long when a coin is in a 1-hour uptrend and momentum turns up, and short in a 1-hour downtrend when momentum turns down or price breaks below its last hour's low (the dashed yellow line). The card under each screen counts how many of the entry rules the coin meets right now for its closest setup (long, short, or breakdown short); all of them lit means a trade. A machine lights up green when the bot is playing it and gold when it sees a signal; in a trade, the white line is the entry, red the stop and green the target.</div>
       <div class="arcade" id="arcade"></div>
     </div>
   </section>
@@ -591,6 +599,7 @@ function renderArcade(d, b) {
         <canvas width="144" height="80" aria-label="${esc(c.coin)} 5-minute chart"></canvas>
         <div class="msg"></div>
       </div></div>
+      <div class="card"><div class="hd"><span class="nm"></span><span class="pips"></span></div><ul class="ck"></ul></div>
       <div class="ctl"><div class="stick"><i></i></div><div class="btn" style="--b:#d13b3b"></div><div class="btn" style="--b:#3fdc5a"></div><div class="btn" style="--b:#ffc531"></div></div>
       <div class="door">25¢</div></div>`).join("");
     ARC.key = key;
@@ -601,6 +610,13 @@ function renderArcade(d, b) {
     el.classList.toggle("live", kind === "live"); el.classList.toggle("sig", kind === "sig");
     const t = ARC.open[c.coin.toUpperCase()];
     el.querySelector(".msg").textContent = t ? `IN PLAY: ${t.side.toUpperCase()} ${sgn(t.pnl)}` : (TAGS[c.label] || c.label.toUpperCase());
+    const su = c.setup, card = el.querySelector(".card");
+    if (su) {
+      card.style.display = ""; card.classList.toggle("full", su.met === su.of);
+      el.querySelector(".nm").textContent = `${su.name} ${su.met}/${su.of}`;
+      el.querySelector(".pips").innerHTML = Array.from({length: su.of}, (_, i) => `<i class="${i < su.met ? "on" : ""}"></i>`).join("");
+      el.querySelector(".ck").innerHTML = su.checks.map(([l, ok]) => `<li class="${ok ? "ok" : ""}">${esc(l)}</li>`).join("");
+    } else card.style.display = "none";
     el.querySelector(".tr").textContent = c.trend_down ? "1H TREND v" : c.trend_up ? "1H TREND ^" : "1H FLAT";
     drawCab(c);
   }
