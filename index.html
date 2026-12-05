@@ -295,7 +295,8 @@ async function load() {
   for (const url of SOURCES) {
     try {
       const sep = url.includes("?") ? "&" : "?";
-      const r = await fetch(url + sep + "t=" + Date.now(), {cache: "no-store",
+      const u = url.includes("api.github.com") ? url : url + sep + "t=" + Date.now();
+      const r = await fetch(u, {cache: "no-store",
         headers: url.includes("api.github.com") ? {"Accept": "application/vnd.github.raw+json"} : {}});
       if (!r.ok) continue;
       DATA = await r.json(); render(); return;
@@ -305,13 +306,13 @@ async function load() {
 }
 
 function render() {
-  const d = DATA, b = d.bot || {}, p = d.pool, s = b.stats || {};
+  const d = DATA, b = withLive(d.bot || {}), p = livePool(d.pool), s = b.stats || {};
   document.title = d.title; $("title").textContent = (d.title || "Wacky Tacky Crypto Company").toUpperCase();
   const st = $("status"); st.className = "status " + (b.status || "offline");
   const stale = (Date.now() - new Date(d.generated)) / 1000 > 600;
   st.textContent = stale ? "● OFFLINE" : b.status === "trading" ? "● PLAYING · LOOKING FOR TRADES"
     : b.status === "paused" ? `● PAUSED TILL ${clock(b.paused_until)} (SAFETY BREAK)` : b.status === "stopped" ? "● STOPPED" : "● OFFLINE";
-  $("updated").textContent = "Updated " + ago(d.generated) + ".";
+  $("updated").textContent = "Bot data updated " + ago(d.generated) + (LIVE.ok ? "; positions and prices are live from Hyperliquid." : ".");
   const bot = $("bot"), sleeping = stale || b.status !== "trading";
   bot.classList.toggle("sleep", sleeping);
   const openPnl = (b.open_trades || []).reduce((a, t) => a + (t.pnl || 0), 0);
@@ -375,7 +376,7 @@ function render() {
     const tag = {"in a trade": "IN A TRADE", "short signal": "SHORT SIGNAL!", "broke down, needs volume": "BROKE DOWN · NEEDS VOLUME",
                  "close to breakdown": "NEAR BREAKDOWN", "downtrend, waiting": "DOWNTREND · WAIT", "long signal": "LONG SIGNAL!",
                  "uptrend, waiting": "UPTREND · WAIT", "no trend": "NO TREND · SITTING OUT"}[c.label] || c.label;
-    return `<div class="world ${kind === "live" ? "live" : kind ? "hot" : ""}"><div class="top">${COIN_SVG(c.coin[0], 24)}<span class="tk">${esc(c.coin)}</span><span class="pr">${px(c.price)}</span></div>
+    return `<div class="world ${kind === "live" ? "live" : kind ? "hot" : ""}"><div class="top">${COIN_SVG(c.coin[0], 24)}<span class="tk">${esc(c.coin)}</span><span class="pr">${px(LIVE.mids[c.coin.toUpperCase()] ?? c.price)}</span></div>
       <div class="ch"><span class="${cls(c.chg_1h)}">${pct(c.chg_1h, 2)}</span> <span class="muted">1h · ${c.trend_down ? "downtrend" : c.trend_up ? "uptrend" : "no trend"}</span></div>
       ${spark(c.spark, c.breakdown_level)}
       <div class="muted" style="font-size:18px">Break line ${px(c.breakdown_level)} · ${c.dist_pct >= 0 ? c.dist_pct.toFixed(2) + "% above" : "below it"}</div>
@@ -537,7 +538,47 @@ $("copy").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText($("addr").textContent); $("copy").textContent = "COPIED!"; setTimeout(() => $("copy").textContent = "COPY ADDRESS", 1500); } catch (e) {}
 });
 window.addEventListener("resize", () => DATA && drawChart());
+// ---------------- live layer: positions + prices straight from Hyperliquid ----------------
+// The snapshot from the bot's computer arrives about once a minute. Positions and prices
+// come directly from Hyperliquid's public API every 10s, so a closed trade disappears at once.
+const LIVE = {ok: false, at: 0, positions: null, mids: {}, perp: null};
+async function hl(body) {
+  const r = await fetch("https://api.hyperliquid.xyz/info", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  if (!r.ok) throw new Error(r.status); return r.json();
+}
+async function liveTick() {
+  if (!DATA || !DATA.deposit || document.hidden) return;
+  try {
+    const [cs, mids] = await Promise.all([hl({type: "clearinghouseState", user: DATA.deposit.address}), hl({type: "allMids"})]);
+    LIVE.mids = {}; for (const [k, v] of Object.entries(mids)) LIVE.mids[k.toUpperCase()] = +v;
+    LIVE.positions = cs.assetPositions.map(a => a.position).filter(x => +x.szi !== 0);
+    LIVE.perp = +cs.marginSummary.accountValue; LIVE.ok = true; LIVE.at = Date.now();
+    render();
+  } catch (e) { LIVE.ok = false; }
+}
+function withLive(b) {
+  if (!LIVE.ok || !LIVE.positions) return b;
+  const snap = Object.fromEntries((b.open_trades || []).map(t => [t.coin.toUpperCase(), t]));
+  const open = LIVE.positions.map(x => {
+    const coin = x.coin.toUpperCase(), sn = snap[coin] || {}, short = +x.szi < 0;
+    return {coin: sn.coin || x.coin.toUpperCase(), side: short ? "short" : "long", leverage: x.leverage && x.leverage.value,
+            entry: +x.entryPx, now: LIVE.mids[coin] ?? sn.now, stop: sn.stop, target: sn.target,
+            margin: sn.margin ?? +x.marginUsed, pnl: +x.unrealizedPnl, pnl_pct: +x.returnOnEquity * 100,
+            opened: sn.opened, time_exit: sn.time_exit};
+  });
+  return {...b, open_trades: open};
+}
+function livePool(p) {
+  if (!p || !LIVE.ok || LIVE.perp == null || !p.where) return p;
+  const equity = p.equity - (p.where.hyperliquid_perp || 0) + LIVE.perp;
+  const profit = p.bot_profit + (equity - p.equity);
+  const k = equity / p.equity;
+  return {...p, equity, bot_profit: profit, bot_return: p.start_capital ? profit / p.start_capital : p.bot_return,
+          members: p.members.map(m => ({...m, value: m.value * k, pnl: m.pnl + m.value * (k - 1)}))};
+}
+
 load(); setInterval(load, REFRESH_MS);
+setInterval(liveTick, 10000); setTimeout(liveTick, 1500);
 </script>
 </body>
 </html>
